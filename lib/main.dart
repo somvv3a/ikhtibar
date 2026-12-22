@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'backend.dart';
 import 'theme.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Backend.init();
   runApp(const IkhtibarApp());
 }
 
@@ -82,8 +85,8 @@ class _StartScreenState extends State<StartScreen> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) {
-      if (mounted) setState(() => best = p.getInt('best_score') ?? 4);
+    Backend.load('ikhtibar').then((d) {
+      if (mounted) setState(() => best = (d?['best'] as num?)?.toInt() ?? 4);
     });
   }
 
@@ -378,9 +381,9 @@ class ResultScreen extends StatelessWidget {
               child: FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: P.purple, foregroundColor: const Color(0xFF06101C), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                 onPressed: () async {
-                  final p = await SharedPreferences.getInstance();
-                  final best = p.getInt('best_score') ?? 0;
-                  if (score > best) await p.setInt('best_score', score);
+                  final saved = await Backend.load('ikhtibar');
+                  final prevBest = (saved?['best'] as num?)?.toInt() ?? 0;
+                  if (score > prevBest) await Backend.save('ikhtibar', {'best': score});
                   if (context.mounted) Navigator.of(context).pushReplacementNamed('/');
                 },
                 child: const Text('رجوع للرئيسية', style: TextStyle(fontWeight: FontWeight.w800)),
